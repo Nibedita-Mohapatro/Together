@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { GAME_CATALOG } from '@together/shared';
 import { Clock, Users, ArrowUpRight, Sparkles } from 'lucide-react';
 
@@ -78,7 +79,7 @@ export default function FeaturedGames() {
                     className="px-2.5 py-1 rounded-full text-[11px] font-bold"
                     style={{
                       backgroundColor: `${game.accentColor}25`,
-                      color: game.accentColor === '#FFF8ED' ? '#352D35' : '#352D35',
+                      color: '#352D35',
                     }}
                   >
                     {game.badge}
@@ -112,24 +113,13 @@ export default function FeaturedGames() {
                   <span>~{game.estimatedMinutes} mins</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (game.isReady) {
-                      alert(`Creating 1v1 room for ${game.title}! Room management is enabled in the upcoming milestone.`);
-                    } else {
-                      alert(`${game.title} will be introduced in Milestone 7!`);
-                    }
-                  }}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                    game.isReady
-                      ? 'bg-cozy-cream hover:bg-cozy-rose-light/50 text-cozy-dark group-hover:bg-gradient-to-r group-hover:from-cozy-rose group-hover:to-cozy-lavender group-hover:text-white'
-                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  }`}
+                <Link
+                  href="/dashboard"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-cozy-cream hover:bg-cozy-rose-light/50 text-cozy-dark group-hover:bg-gradient-to-r group-hover:from-cozy-rose group-hover:to-cozy-lavender group-hover:text-white"
                 >
-                  <span>{game.isReady ? 'Create Room' : 'Coming Soon'}</span>
-                  {game.isReady && <ArrowUpRight className="w-3.5 h-3.5" />}
-                </button>
+                  <span>Play 1v1</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
             </div>
           ))}

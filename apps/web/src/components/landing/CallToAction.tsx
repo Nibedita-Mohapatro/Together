@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Heart, Sparkles, ArrowRight } from 'lucide-react';
 
 export default function CallToAction() {
@@ -29,20 +30,19 @@ export default function CallToAction() {
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a
-                href="#games"
+              <Link
+                href="/dashboard"
                 className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-white text-cozy-dark font-semibold text-base shadow-cozy hover:bg-cozy-cream transition-all flex items-center justify-center gap-2 group"
               >
                 <span>Pick a Game to Play</span>
                 <ArrowRight className="w-4 h-4 text-cozy-rose-dark transition-transform group-hover:translate-x-1" />
-              </a>
-              <button
-                type="button"
-                onClick={() => alert('Account registration will be available in Milestone 2!')}
-                className="w-full sm:w-auto px-7 py-4 rounded-2xl bg-black/20 hover:bg-black/30 backdrop-blur-md text-white font-medium text-base transition-colors"
+              </Link>
+              <Link
+                href="/register"
+                className="w-full sm:w-auto px-7 py-4 rounded-2xl bg-black/20 hover:bg-black/30 backdrop-blur-md text-white font-medium text-base transition-colors flex items-center justify-center"
               >
                 Create Free Account
-              </button>
+              </Link>
             </div>
           </div>
 

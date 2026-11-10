@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Heart, Sparkles, Gamepad2, ArrowRight, Copy, Check, Users, Shield } from 'lucide-react';
 
 export default function HeroSection() {
@@ -49,14 +50,14 @@ export default function HeroSection() {
 
             {/* Call to action buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-              <a
-                href="#games"
+              <Link
+                href="/dashboard"
                 className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cozy-rose to-cozy-lavender text-white font-semibold text-base shadow-cozy hover:shadow-cozy-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 group"
               >
                 <Gamepad2 className="w-5 h-5 transition-transform group-hover:rotate-12" />
                 <span>Start Playing</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-              </a>
+              </Link>
 
               <a
                 href="#how-it-works"
