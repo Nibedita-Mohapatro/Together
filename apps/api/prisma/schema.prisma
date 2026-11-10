@@ -1,0 +1,185 @@
+// Together ♡ - Authoritative PostgreSQL Schema
+// Built with Prisma ORM
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  BLOCKED
+}
+
+enum CoupleStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum RoomStatus {
+  WAITING
+  ACTIVE
+  COMPLETED
+  EXPIRED
+}
+
+enum SessionStatus {
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+model User {
+  id           String        @id @default(uuid())
+  publicId     String        @unique @map("public_id") // e.g. "TOGETHER#4819"
+  email        String        @unique
+  passwordHash String        @map("password_hash")
+  isActive     Boolean       @default(true) @map("is_active")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  profile      UserProfile?
+  hostRooms    GameRoom[]    @relation("RoomHost")
+  roomPlayers  GameRoomPlayer[]
+  gameMoves    GameMove[]
+
+  sentFriendships     Friendship[] @relation("SentFriendships")
+  receivedFriendships Friendship[] @relation("ReceivedFriendships")
+
+  coupleOne CoupleConnection[] @relation("CouplePartnerOne")
+  coupleTwo CoupleConnection[] @relation("CouplePartnerTwo")
+
+  @@index([publicId])
+  @@index([email])
+  @@map("users")
+}
+
+model UserProfile {
+  id              String    @id @default(uuid())
+  userId          String    @unique @map("user_id")
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName     String    @map("display_name")
+  avatarUrl       String?   @map("avatar_url")
+  bio             String?   @db.VarChar(255)
+  statusMessage   String?   @map("status_message") @db.VarChar(100)
+  isOnline        Boolean   @default(false) @map("is_online")
+  lastSeenAt      DateTime? @map("last_seen_at")
+  themePreference String    @default("cozy-rose") @map("theme_preference")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@map("user_profiles")
+}
+
+model Friendship {
+  id         String           @id @default(uuid())
+  senderId   String           @map("sender_id")
+  receiverId String           @map("receiver_id")
+  status     FriendshipStatus @default(PENDING)
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  sender   User @relation("SentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([senderId])
+  @@index([receiverId])
+  @@map("friendships")
+}
+
+model CoupleConnection {
+  id              String       @id @default(uuid())
+  partnerOneId    String       @map("partner_one_id")
+  partnerTwoId    String       @map("partner_two_id")
+  status          CoupleStatus @default(ACTIVE)
+  anniversaryDate DateTime?    @map("anniversary_date")
+  activatedAt     DateTime     @default(now()) @map("activated_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  partnerOne User @relation("CouplePartnerOne", fields: [partnerOneId], references: [id], onDelete: Cascade)
+  partnerTwo User @relation("CouplePartnerTwo", fields: [partnerTwoId], references: [id], onDelete: Cascade)
+
+  @@unique([partnerOneId, partnerTwoId])
+  @@map("couple_connections")
+}
+
+model GameRoom {
+  id          String           @id @default(uuid())
+  code        String           @unique // Unique invitation code (e.g. "COZY-8924")
+  gameType    String           @map("game_type") // e.g. "guess_the_number", "word_chain", "chess"
+  hostId      String           @map("host_id")
+  status      RoomStatus       @default(WAITING)
+  maxPlayers  Int              @default(2) @map("max_players") // Strictly 1v1
+  createdAt   DateTime         @default(now()) @map("created_at")
+  expiresAt   DateTime         @map("expires_at")
+
+  host        User             @relation("RoomHost", fields: [hostId], references: [id], onDelete: Cascade)
+  players     GameRoomPlayer[]
+  sessions    GameSession[]
+
+  @@index([code])
+  @@index([status])
+  @@map("game_rooms")
+}
+
+model GameRoomPlayer {
+  id          String   @id @default(uuid())
+  roomId      String   @map("room_id")
+  userId      String   @map("user_id")
+  isHost      Boolean  @default(false) @map("is_host")
+  isReady     Boolean  @default(false) @map("is_ready")
+  isConnected Boolean  @default(true) @map("is_connected")
+  joinedAt    DateTime @default(now()) @map("joined_at")
+
+  room GameRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@map("game_room_players")
+}
+
+model GameSession {
+  id                 String        @id @default(uuid())
+  roomId             String        @map("room_id")
+  gameType           String        @map("game_type")
+  status             SessionStatus @default(WAITING)
+  currentTurnUserId  String?       @map("current_turn_user_id")
+  moveCount          Int           @default(0) @map("move_count")
+  stateSnapshot      Json?         @map("state_snapshot") // Versioned authoritative game state
+  winnerUserId       String?       @map("winner_user_id")
+  startedAt          DateTime?     @map("started_at")
+  endedAt            DateTime?     @map("ended_at")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  room  GameRoom   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  moves GameMove[]
+
+  @@index([roomId])
+  @@map("game_sessions")
+}
+
+model GameMove {
+  id           String   @id @default(uuid())
+  sessionId    String   @map("session_id")
+  playerId     String   @map("player_id")
+  moveSequence Int      @map("move_sequence")
+  actionType   String   @map("action_type")
+  payload      Json     @map("payload")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  player  User        @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, moveSequence])
+  @@map("game_moves")
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@together/shared",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "@together/config": "workspace:*",
+    "typescript": "^5.8.2"
+  }
+}
