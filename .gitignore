@@ -44,3 +44,7 @@ Thumbs.db
 *.sqlite-journal
 postgres-data/
 data/
+
+# Testing & Playwright
+playwright-report/
+test-results/
