@@ -1,20 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { Outfit, Fredoka } from 'next/font/google';
 import './globals.css';
 import Providers from '@/store/Providers';
-
-const outfit = Outfit({
-  subsets: ['latin'],
-  variable: '--font-outfit',
-  display: 'swap',
-});
-
-const fredoka = Fredoka({
-  subsets: ['latin'],
-  variable: '--font-fredoka',
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-});
 
 export const viewport: Viewport = {
   themeColor: '#FFFAF7',
@@ -48,8 +34,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${outfit.variable} ${fredoka.variable}`}>
-      <body className="min-h-screen bg-cozy-bg text-cozy-dark antialiased selection:bg-cozy-rose-light selection:text-cozy-dark">
+    <html lang="en">
+      <body className="min-h-screen bg-cozy-bg text-cozy-dark antialiased selection:bg-cozy-rose-light selection:text-cozy-dark font-sans">
         <Providers>{children}</Providers>
       </body>
     </html>

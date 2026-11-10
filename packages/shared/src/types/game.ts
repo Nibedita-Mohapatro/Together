@@ -1,15 +1,17 @@
 export type GameType =
   | 'ludo'
   | 'chess'
-  | 'guess_the_number'
-  | 'word_chain'
+  | 'sequence'
+  | 'carrom'
   | 'tambola_duel'
   | 'bingo'
-  | 'sequence'
+  | 'guess_the_number'
+  | 'number_challenge'
+  | 'word_chain'
   | 'word_connecting'
   | 'guess_the_word'
   | 'card_game_original'
-  | 'carrom';
+  | 'couple_challenges';
 
 export interface GameCatalogItem {
   id: GameType;
@@ -18,9 +20,9 @@ export interface GameCatalogItem {
   description: string;
   minPlayers: 2;
   maxPlayers: 2;
-  category: 'strategy' | 'word' | 'casual' | 'number' | 'classic';
+  category: 'strategy' | 'word' | 'casual' | 'number' | 'classic' | 'social';
   estimatedMinutes: number;
-  badge: 'Popular' | 'New' | 'Cozy' | 'Classic' | 'Coming Soon';
+  badge: 'Popular' | 'New' | 'Cozy' | 'Classic' | 'Favorite';
   accentColor: string;
   isReady: boolean;
 }

@@ -37,6 +37,22 @@ enum SessionStatus {
   ABANDONED
 }
 
+enum NotificationType {
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  ROOM_INVITATION
+  COUPLE_REQUEST
+  COUPLE_ACCEPTED
+  SYSTEM
+}
+
+enum MessageType {
+  TEXT
+  EMOJI
+  ROOM_INVITE
+  SYSTEM
+}
+
 model User {
   id           String        @id @default(uuid())
   publicId     String        @unique @map("public_id") // e.g. "TOGETHER#4819"
@@ -56,6 +72,19 @@ model User {
 
   coupleOne CoupleConnection[] @relation("CouplePartnerOne")
   coupleTwo CoupleConnection[] @relation("CouplePartnerTwo")
+
+  notificationsReceived Notification[] @relation("RecipientNotifications")
+  notificationsSent     Notification[] @relation("SenderNotifications")
+
+  chatMembers  ConversationMember[]
+  sentMessages ChatMessage[]
+
+  reportsSubmitted UserReport[] @relation("ReportsSubmitted")
+  reportsReceived  UserReport[] @relation("ReportsReceived")
+
+  player1Results GameResult[] @relation("Player1Results")
+  player2Results GameResult[] @relation("Player2Results")
+  wonResults     GameResult[] @relation("WonResults")
 
   @@index([publicId])
   @@index([email])
@@ -115,7 +144,7 @@ model CoupleConnection {
 model GameRoom {
   id          String           @id @default(uuid())
   code        String           @unique // Unique invitation code (e.g. "COZY-8924")
-  gameType    String           @map("game_type") // e.g. "guess_the_number", "word_chain", "chess"
+  gameType    String           @map("game_type") // e.g. "guess_the_number", "word_chain", "chess", etc.
   hostId      String           @map("host_id")
   status      RoomStatus       @default(WAITING)
   maxPlayers  Int              @default(2) @map("max_players") // Strictly 1v1
@@ -161,8 +190,9 @@ model GameSession {
   createdAt          DateTime      @default(now()) @map("created_at")
   updatedAt          DateTime      @updatedAt @map("updated_at")
 
-  room  GameRoom   @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  moves GameMove[]
+  room    GameRoom    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  moves   GameMove[]
+  results GameResult?
 
   @@index([roomId])
   @@map("game_sessions")
@@ -182,4 +212,102 @@ model GameMove {
 
   @@index([sessionId, moveSequence])
   @@map("game_moves")
+}
+
+model GameResult {
+  id              String      @id @default(uuid())
+  sessionId       String      @unique @map("session_id")
+  gameType        String      @map("game_type")
+  player1Id       String      @map("player_1_id")
+  player2Id       String      @map("player_2_id")
+  winnerId        String?     @map("winner_id")
+  isDraw          Boolean     @default(false) @map("is_draw")
+  durationSeconds Int         @default(0) @map("duration_seconds")
+  stats           Json?       @map("stats")
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  player1 User        @relation("Player1Results", fields: [player1Id], references: [id], onDelete: Cascade)
+  player2 User        @relation("Player2Results", fields: [player2Id], references: [id], onDelete: Cascade)
+  winner  User?       @relation("WonResults", fields: [winnerId], references: [id], onDelete: SetNull)
+
+  @@index([player1Id])
+  @@index([player2Id])
+  @@map("game_results")
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  recipientId String           @map("recipient_id")
+  senderId    String?          @map("sender_id")
+  type        NotificationType
+  title       String
+  message     String
+  data        Json?
+  isRead      Boolean          @default(false) @map("is_read")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  recipient User  @relation("RecipientNotifications", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender    User? @relation("SenderNotifications", fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, isRead])
+  @@map("notifications")
+}
+
+model ChatConversation {
+  id        String   @id @default(uuid())
+  type      String   @default("DIRECT") @map("type") // DIRECT or ROOM
+  roomId    String?  @map("room_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  members  ConversationMember[]
+  messages ChatMessage[]
+
+  @@map("chat_conversations")
+}
+
+model ConversationMember {
+  id             String    @id @default(uuid())
+  conversationId String    @map("conversation_id")
+  userId         String    @map("user_id")
+  lastReadAt     DateTime? @map("last_read_at")
+  joinedAt       DateTime  @default(now()) @map("joined_at")
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@map("conversation_members")
+}
+
+model ChatMessage {
+  id             String      @id @default(uuid())
+  conversationId String      @map("conversation_id")
+  senderId       String      @map("sender_id")
+  text           String      @db.Text
+  messageType    MessageType @default(TEXT) @map("message_type")
+  data           Json?       @map("data")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
+}
+
+model UserReport {
+  id             String   @id @default(uuid())
+  reporterId     String   @map("reporter_id")
+  reportedUserId String   @map("reported_user_id")
+  reason         String   @db.VarChar(100)
+  details        String?  @db.Text
+  status         String   @default("PENDING") // PENDING, RESOLVED, DISMISSED
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  reporter User @relation("ReportsSubmitted", fields: [reporterId], references: [id], onDelete: Cascade)
+  reported User @relation("ReportsReceived", fields: [reportedUserId], references: [id], onDelete: Cascade)
+
+  @@map("user_reports")
 }

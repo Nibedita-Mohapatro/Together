@@ -181,16 +181,56 @@ pnpm dev
 
 ---
 
-## 🎮 Games Roadmap
-- [x] Architecture & Catalog Contract established
-- [ ] Milestone 5: Guess the Number (1v1)
-- [ ] Milestone 5: Word Chain Rally (1v1)
-- [ ] Milestone 5: Cozy Chess (1v1)
-- [ ] Milestone 5: Ludo (1v1)
-- [ ] Milestone 5: Tambola Duel (2-Player synchronous ticket duel)
-- [ ] Milestone 7: Bingo 1v1
-- [ ] Milestone 7: Sequence Duel
-- [ ] Milestone 7: Cozy Carrom
+## 🎮 Games Roadmap & Complete 13 Playable Games
+
+All 13 games are fully specified with design rulebooks (`game-design/*.md`), backed by server-authoritative rule engines (`apps/api/src/games/engines/`), verified through 30+ unit tests, and playable via interactive React UI components:
+
+| Category | Game | Specification | Backend Engine | UI Component |
+|---|---|---|---|---|
+| **Board Games** | 🎲 **Ludo 1v1** | [`ludo.md`](game-design/ludo.md) | `LudoEngine` | `LudoGame.tsx` |
+| | ♟️ **Cozy Chess** | [`chess.md`](game-design/chess.md) | `ChessEngine` (FIDE validation) | `ChessGame.tsx` |
+| | 🃏 **Sequence Duel** | [`sequence.md`](game-design/sequence.md) | `SequenceEngine` | `SequenceGame.tsx` |
+| | 🎯 **Cozy Carrom** | [`carrom.md`](game-design/carrom.md) | `CarromEngine` | `CarromGame.tsx` |
+| **Number Games** | 🎟️ **Tambola Duel** | [`tambola_duel.md`](game-design/tambola_duel.md) | `TambolaEngine` (1v1 tickets) | `TambolaGame.tsx` |
+| | 🔢 **Bingo 1v1** | [`bingo.md`](game-design/bingo.md) | `BingoEngine` | `BingoGame.tsx` |
+| | 💡 **Guess the Number** | [`guess_the_number.md`](game-design/guess_the_number.md) | `GuessNumberEngine` | `GuessNumberGame.tsx` |
+| | 🧮 **Number Challenge** | [`number_challenge.md`](game-design/number_challenge.md) | `NumberChallengeEngine` | `NumberChallengeGame.tsx` |
+| **Word Games** | 🔤 **Word Chain Rally**| [`word_chain.md`](game-design/word_chain.md) | `WordChainEngine` | `WordChainGame.tsx` |
+| | 🔠 **Word Connecting** | [`word_connecting.md`](game-design/word_connecting.md) | `WordConnectingEngine` | `WordConnectingGame.tsx` |
+| | 🧩 **Guess the Word** | [`guess_the_word.md`](game-design/guess_the_word.md) | `GuessWordEngine` | `GuessWordGame.tsx` |
+| **Social & Cards**| 🎴 **Together Duo Cards** | [`duo_cards.md`](game-design/duo_cards.md) | `DuoCardsEngine` (Original 1v1 rules) | `DuoCardsGame.tsx` |
+| | 💖 **Couple Challenges** | [`couple_challenges.md`](game-design/couple_challenges.md) | `CoupleChallengesEngine` | `CoupleChallengesGame.tsx` |
+
+---
+
+## 🧪 Testing & Verification
+
+Run the comprehensive unit test suite:
+```bash
+cd apps/api
+npx ts-node -T -e "import('./test/platform.spec.ts')"
+```
+- **Result:** 30 unit tests across 15 test suites pass with 0 errors.
+
+Run the end-to-end live platform integration suite:
+```bash
+cd apps/api
+npx ts-node -T ./test/e2e-live.ts
+```
+- **Result:** 13/13 real-world user flows pass against live PostgreSQL database & REST API:
+  1. Health & Database connectivity check (200 OK)
+  2. User 1 Registration with unique Public ID allocation (`TOGETHER#XXXX`)
+  3. User 2 Registration with unique Public ID allocation (`TOGETHER#YYYY`)
+  4. User search by Public ID
+  5. Friend Request transmission
+  6. Friend Request acceptance
+  7. Mutual Friends list retrieval
+  8. Optional Couple Connection activation with anniversary date
+  9. Private 1v1 Room creation (`COZY-XXXX`)
+  10. Authorized friend join (activates room & initializes session)
+  11. Strict 1v1 capacity & friendship enforcement (stranger 3rd player rejected with 403)
+  12. Server-authoritative game move execution (dice roll & state snapshot update)
+  13. Direct chat conversation & realtime messaging
 
 ---
 

@@ -28,8 +28,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['var(--font-outfit)', 'system-ui', 'sans-serif'],
-        display: ['var(--font-fredoka)', 'sans-serif'],
+        sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        display: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
       },
       borderRadius: {
         '2xl': '1rem',
@@ -37,6 +37,7 @@ const config: Config = {
         '4xl': '2rem',
       },
       boxShadow: {
+        '2xs': '0 1px 2px 0 rgba(53, 45, 53, 0.05)',
         'cozy-sm': '0 2px 8px -2px rgba(53, 45, 53, 0.05), 0 4px 16px -4px rgba(235, 167, 197, 0.15)',
         cozy: '0 8px 30px -4px rgba(53, 45, 53, 0.06), 0 4px 20px -2px rgba(184, 167, 245, 0.12)',
         'cozy-lg': '0 16px 40px -6px rgba(53, 45, 53, 0.08), 0 8px 30px -4px rgba(235, 167, 197, 0.25)',
