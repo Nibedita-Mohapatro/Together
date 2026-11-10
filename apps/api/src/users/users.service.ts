@@ -14,8 +14,9 @@ export class UsersService {
         id: { not: currentUserId },
         isActive: true,
         OR: [
-          { publicId: { equals: cleaned.toUpperCase() } },
+          { publicId: { contains: cleaned.toUpperCase() } },
           { profile: { displayName: { contains: cleaned, mode: 'insensitive' } } },
+          { email: { contains: cleaned.toLowerCase(), mode: 'insensitive' } },
         ],
       },
       select: {

@@ -8,6 +8,9 @@ import {
   useGetFriendsQuery,
   useGetCoupleStatusQuery,
   useGetMyActiveRoomsQuery,
+  useGetPendingRequestsQuery,
+  useAcceptFriendRequestMutation,
+  useDeclineFriendRequestMutation,
   useCreateRoomMutation,
   useJoinRoomMutation,
 } from '@/store/apiSlice';
@@ -33,10 +36,13 @@ export default function DashboardPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { data: meData, isLoading: meLoading } = useGetMeQuery();
-  const { data: friendsData } = useGetFriendsQuery();
+  const { data: friendsData, refetch: refetchFriends } = useGetFriendsQuery(undefined, { pollingInterval: 3000 });
   const { data: coupleData } = useGetCoupleStatusQuery();
-  const { data: activeRoomsData, refetch: refetchRooms } = useGetMyActiveRoomsQuery();
+  const { data: activeRoomsData, refetch: refetchRooms } = useGetMyActiveRoomsQuery(undefined, { pollingInterval: 3000 });
+  const { data: requestsData } = useGetPendingRequestsQuery(undefined, { pollingInterval: 2000 });
 
+  const [acceptRequest] = useAcceptFriendRequestMutation();
+  const [declineRequest] = useDeclineFriendRequestMutation();
   const [createRoom, { isLoading: isCreating }] = useCreateRoomMutation();
   const [joinRoom, { isLoading: isJoining }] = useJoinRoomMutation();
 
@@ -119,8 +125,14 @@ export default function DashboardPage() {
             <Link href="/dashboard" className="text-cozy-dark font-bold">
               Lobby
             </Link>
-            <Link href="/friends" className="hover:text-cozy-dark transition-colors flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" /> Friends
+            <Link href="/friends" className="hover:text-cozy-dark transition-colors flex items-center gap-1.5 relative">
+              <Users className="w-3.5 h-3.5" />
+              <span>Friends</span>
+              {requestsData?.received && requestsData.received.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-bounce">
+                  {requestsData.received.length}
+                </span>
+              )}
             </Link>
             <Link href="/couple" className="hover:text-cozy-dark transition-colors flex items-center gap-1">
               <Heart className="w-3.5 h-3.5 text-cozy-rose" /> Couple Mode
@@ -168,6 +180,66 @@ export default function DashboardPage() {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-8 space-y-8">
         
+        {/* Incoming Friend Requests Alert Banner */}
+        {requestsData?.received && requestsData.received.length > 0 && (
+          <div className="bg-gradient-to-r from-rose-100 via-rose-50 to-cozy-cream border-2 border-cozy-rose rounded-3xl p-5 shadow-cozy space-y-3 animate-in fade-in duration-300">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="text-2xl animate-bounce">💌</span>
+                <div>
+                  <h3 className="font-display font-bold text-base text-cozy-dark">
+                    Incoming Friend Request ({requestsData.received.length})
+                  </h3>
+                  <p className="text-xs text-cozy-dark-muted">
+                    Someone wants to connect with you and play games together!
+                  </p>
+                </div>
+              </div>
+              <Link href="/friends" className="text-xs font-bold text-cozy-rose-dark hover:underline">
+                View in Friends →
+              </Link>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              {requestsData.received.map((req: any) => (
+                <div
+                  key={req.requestId}
+                  className="p-3.5 bg-white rounded-2xl border border-cozy-rose/30 flex items-center justify-between shadow-2xs"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-cozy-rose text-white flex items-center justify-center font-bold text-xs">
+                      {req.displayName?.[0] || 'U'}
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold text-cozy-dark block">{req.displayName}</span>
+                      <span className="text-[10px] text-cozy-dark-muted font-mono">{req.publicId}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await acceptRequest(req.requestId);
+                        refetchFriends();
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1 shadow-xs"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Accept
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => declineRequest(req.requestId)}
+                      className="px-3 py-1.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200 transition-colors"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Welcome & Quick Room Creation */}
         <div className="bg-gradient-to-tr from-cozy-rose via-cozy-lavender to-cozy-cream-dark rounded-4xl p-6 sm:p-10 text-white shadow-cozy flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-center md:text-left">

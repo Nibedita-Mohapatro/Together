@@ -26,12 +26,18 @@ import {
   Trash2,
   ShieldAlert,
   Users,
+  RefreshCw,
+  Clock,
 } from 'lucide-react';
 
 export default function FriendsPage() {
   const router = useRouter();
-  const { data: friendsData, refetch: refetchFriends } = useGetFriendsQuery();
-  const { data: requestsData, refetch: refetchRequests } = useGetPendingRequestsQuery();
+  const { data: friendsData, refetch: refetchFriends, isFetching: isFetchingFriends } = useGetFriendsQuery(undefined, {
+    pollingInterval: 2000,
+  });
+  const { data: requestsData, refetch: refetchRequests, isFetching: isFetchingRequests } = useGetPendingRequestsQuery(undefined, {
+    pollingInterval: 2000,
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const { data: searchResults, isFetching: isSearching } = useSearchUsersQuery(searchQuery, {
@@ -48,12 +54,17 @@ export default function FriendsPage() {
 
   const [messageNotice, setMessageNotice] = useState('');
 
+  const handleManualRefresh = () => {
+    refetchFriends();
+    refetchRequests();
+  };
+
   const handleSendRequest = async (receiverId: string) => {
     try {
       await sendFriendRequest({ receiverId }).unwrap();
-      setMessageNotice('Friend request sent!');
+      setMessageNotice('Friend request sent! Waiting for them to accept.');
       refetchRequests();
-      setTimeout(() => setMessageNotice(''), 3000);
+      setTimeout(() => setMessageNotice(''), 4000);
     } catch (err: any) {
       alert(err?.data?.error?.message || err?.data?.message || 'Could not send request');
     }
@@ -118,7 +129,15 @@ export default function FriendsPage() {
           <h1 className="font-display font-bold text-xl text-cozy-dark flex items-center gap-2">
             <Users className="w-5 h-5 text-cozy-lavender-dark" /> Friends & Connections
           </h1>
-          <div className="w-16" />
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            className="p-2 rounded-xl text-cozy-dark hover:bg-cozy-cream transition-colors flex items-center gap-1.5 text-xs font-semibold"
+            title="Refresh list"
+          >
+            <RefreshCw className={`w-4 h-4 text-cozy-rose ${isFetchingRequests || isFetchingFriends ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
         </div>
       </header>
 
@@ -126,6 +145,85 @@ export default function FriendsPage() {
         {messageNotice && (
           <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-2xl text-center">
             {messageNotice}
+          </div>
+        )}
+
+        {/* Incoming Friend Requests (Notice Box) */}
+        {requestsData?.received && requestsData.received.length > 0 && (
+          <div className="bg-gradient-to-r from-rose-50 via-cozy-rose-light/20 to-rose-50 border-2 border-cozy-rose/40 rounded-3xl p-6 shadow-cozy space-y-4 animate-in fade-in duration-300">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display font-bold text-lg text-cozy-dark flex items-center gap-2">
+                <span className="text-xl">💌</span> Incoming Friend Requests ({requestsData.received.length})
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-bold">
+                Action Required
+              </span>
+            </div>
+            <div className="space-y-2">
+              {requestsData.received.map((req: any) => (
+                <div
+                  key={req.requestId}
+                  className="p-4 rounded-2xl bg-white border border-rose-200 flex items-center justify-between shadow-2xs"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-cozy-rose text-white flex items-center justify-center font-bold text-sm">
+                      {req.displayName?.[0] || 'U'}
+                    </div>
+                    <div>
+                      <span className="text-sm font-bold text-cozy-dark block">{req.displayName}</span>
+                      <span className="text-xs text-cozy-dark-muted font-mono">{req.publicId}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAccept(req.requestId)}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-xs"
+                    >
+                      <Check className="w-4 h-4" /> Accept
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDecline(req.requestId)}
+                      className="px-3.5 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200 transition-colors flex items-center gap-1"
+                    >
+                      <X className="w-4 h-4" /> Decline
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Sent Friend Requests Pending */}
+        {requestsData?.sent && requestsData.sent.length > 0 && (
+          <div className="bg-white rounded-3xl p-6 border border-cozy-rose/25 shadow-cozy space-y-4">
+            <h2 className="font-display font-bold text-base text-cozy-dark flex items-center gap-2">
+              <Clock className="w-4 h-4 text-cozy-rose" /> Pending Requests Sent by You ({requestsData.sent.length})
+            </h2>
+            <div className="space-y-2">
+              {requestsData.sent.map((sentReq: any) => (
+                <div
+                  key={sentReq.requestId}
+                  className="p-3.5 rounded-2xl bg-cozy-cream/40 border border-cozy-cream-dark flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-cozy-lavender text-white flex items-center justify-center font-bold text-xs">
+                      {sentReq.displayName?.[0] || 'U'}
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold text-cozy-dark block">{sentReq.displayName}</span>
+                      <span className="text-[10px] text-cozy-dark-muted font-mono">{sentReq.publicId}</span>
+                    </div>
+                  </div>
+                  <span className="text-xs font-medium text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                    Awaiting partner response
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -138,7 +236,7 @@ export default function FriendsPage() {
           <div className="relative">
             <input
               type="text"
-              placeholder="Enter public ID (e.g. TOGETHER#4819) or display name..."
+              placeholder="Search by 4 digits (e.g. 5205), full ID (TOGETHER#5205), or name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-4 py-3 pl-10 rounded-2xl border border-cozy-rose/30 text-sm text-cozy-dark bg-white focus:outline-none focus:ring-2 focus:ring-cozy-rose/50 uppercase"
@@ -183,52 +281,6 @@ export default function FriendsPage() {
             </div>
           )}
         </div>
-
-        {/* Incoming Friend Requests */}
-        {requestsData?.received && requestsData.received.length > 0 && (
-          <div className="bg-white rounded-3xl p-6 border border-cozy-rose/25 shadow-cozy space-y-4">
-            <h2 className="font-display font-bold text-lg text-cozy-dark">
-              Friend Requests ({requestsData.received.length})
-            </h2>
-            <div className="space-y-2">
-              {requestsData.received.map((req: any) => (
-                <div
-                  key={req.requestId}
-                  className="p-4 rounded-2xl bg-rose-50/60 border border-rose-200 flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-cozy-rose text-white flex items-center justify-center font-bold text-sm">
-                      {req.displayName?.[0] || 'U'}
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-cozy-dark block">{req.displayName}</span>
-                      <span className="text-[10px] text-cozy-dark-muted font-mono">{req.publicId}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleAccept(req.requestId)}
-                      className="p-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
-                      title="Accept"
-                    >
-                      <Check className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDecline(req.requestId)}
-                      className="p-2 rounded-xl bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors"
-                      title="Decline"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Accepted Friends List */}
         <div className="bg-white rounded-3xl p-6 border border-cozy-rose/25 shadow-cozy space-y-4">

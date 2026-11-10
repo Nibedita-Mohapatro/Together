@@ -5,11 +5,16 @@ import Link from 'next/link';
 import { Heart, Sparkles, Menu, X, ShieldCheck, User, Users } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store/store';
+import { useGetPendingRequestsQuery } from '@/store/apiSlice';
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+  const { data: requestsData } = useGetPendingRequestsQuery(undefined, {
+    skip: !isAuthenticated,
+    pollingInterval: 3000,
+  });
 
   useEffect(() => {
     const handleScroll = () => {
@@ -85,10 +90,15 @@ export default function Navbar() {
               <div className="flex items-center gap-3">
                 <Link
                   href="/friends"
-                  className="px-3.5 py-2 text-sm font-medium text-cozy-dark hover:text-cozy-rose transition-colors flex items-center gap-1.5"
+                  className="px-3.5 py-2 text-sm font-medium text-cozy-dark hover:text-cozy-rose transition-colors flex items-center gap-1.5 relative"
                 >
                   <Users className="w-4 h-4 text-cozy-rose" />
                   <span>Friends</span>
+                  {requestsData?.received && requestsData.received.length > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-bounce">
+                      {requestsData.received.length}
+                    </span>
+                  )}
                 </Link>
                 <Link
                   href="/dashboard"
@@ -196,9 +206,14 @@ export default function Navbar() {
                 <Link
                   href="/friends"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-2.5 text-center font-medium rounded-xl border border-cozy-rose/40 text-cozy-dark hover:bg-cozy-cream"
+                  className="w-full py-2.5 text-center font-medium rounded-xl border border-cozy-rose/40 text-cozy-dark hover:bg-cozy-cream flex items-center justify-center gap-2"
                 >
-                  Friends List
+                  <span>Friends List</span>
+                  {requestsData?.received && requestsData.received.length > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-black">
+                      {requestsData.received.length} new
+                    </span>
+                  )}
                 </Link>
                 <Link
                   href="/profile"
