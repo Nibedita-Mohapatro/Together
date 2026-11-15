@@ -16,7 +16,10 @@ export default defineConfig({
     ['json', { outputFile: 'test-results/report.json' }],
   ],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: 'http://10.150.109.126:3000',
+    launchOptions: {
+      args: ['--disable-ipv6', '--no-sandbox'],
+    },
     trace: 'retain-on-failure',
     screenshot: 'on',
     video: 'off',

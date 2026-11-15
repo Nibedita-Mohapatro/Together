@@ -1,22 +1,30 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { HealthCheckResponse, DatabaseHealthResponse, GameType, GameAction } from '@together/shared';
 
-const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const getBaseUrl = () => {
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    return `http://${window.location.hostname}:4000/api/v1`;
+  }
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+};
 
 export const apiSlice = createApi({
   reducerPath: 'api',
-  baseQuery: fetchBaseQuery({
-    baseUrl,
-    prepareHeaders: (headers) => {
-      if (typeof window !== 'undefined') {
-        const token = localStorage.getItem('together_token');
-        if (token) {
-          headers.set('authorization', `Bearer ${token}`);
+  baseQuery: (args, api, extraOptions) => {
+    const rawBaseQuery = fetchBaseQuery({
+      baseUrl: getBaseUrl(),
+      prepareHeaders: (headers) => {
+        if (typeof window !== 'undefined') {
+          const token = localStorage.getItem('together_token');
+          if (token) {
+            headers.set('authorization', `Bearer ${token}`);
+          }
         }
-      }
-      return headers;
-    },
-  }),
+        return headers;
+      },
+    });
+    return rawBaseQuery(args, api, extraOptions);
+  },
   tagTypes: ['Health', 'Auth', 'User', 'Friends', 'Couple', 'Rooms', 'Notifications', 'Chat'],
   endpoints: (builder) => ({
     // Health

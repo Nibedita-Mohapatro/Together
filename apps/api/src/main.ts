@@ -16,7 +16,7 @@ async function bootstrap() {
 
   // Enable CORS with explicit origin support
   app.enableCors({
-    origin: corsOrigin,
+    origin: true,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],

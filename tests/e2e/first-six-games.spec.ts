@@ -30,6 +30,7 @@ test.describe('Together ♡ — Phase 1: Authoritative Six-Game Rulebook Verific
 
     // Register Mia
     await pageMia.goto('/register');
+    await pageMia.waitForLoadState('networkidle');
     await pageMia.fill('input[placeholder*="Mia"]', miaName);
     await pageMia.fill('input[type="email"]', miaEmail);
     await pageMia.fill('input[type="password"]', password);
@@ -40,6 +41,7 @@ test.describe('Together ♡ — Phase 1: Authoritative Six-Game Rulebook Verific
 
     // Register Leo
     await pageLeo.goto('/register');
+    await pageLeo.waitForLoadState('networkidle');
     await pageLeo.fill('input[placeholder*="Mia"]', leoName);
     await pageLeo.fill('input[type="email"]', leoEmail);
     await pageLeo.fill('input[type="password"]', password);
