@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { GameAction } from '@together/shared';
-import { AlertCircle, Flag } from 'lucide-react';
+import { AlertCircle, Flag, Handshake } from 'lucide-react';
 
 interface ChessGameProps {
   gameState: any;
@@ -18,6 +18,8 @@ export default function ChessGame({ gameState, currentUserId, onAction, disabled
 
   const isMyTurn = gameState.currentTurnPlayerId === currentUserId;
   const isWhite = currentUserId === gameState.whitePlayerId;
+  const isDrawOfferedToMe = gameState.drawOfferedBy && gameState.drawOfferedBy !== currentUserId;
+  const didIOfferDraw = gameState.drawOfferedBy === currentUserId;
 
   // Pure FEN parser (8x8) from server authoritative FEN
   const parseFen = (fen: string) => {
@@ -88,6 +90,39 @@ export default function ChessGame({ gameState, currentUserId, onAction, disabled
     }
   };
 
+  const handleOfferDraw = () => {
+    onAction({
+      actionId: `act_${Date.now()}`,
+      sequenceNumber: gameState.moveCount + 1,
+      playerId: currentUserId,
+      actionType: 'OFFER_DRAW',
+      payload: {},
+      timestamp: new Date().toISOString(),
+    });
+  };
+
+  const handleAcceptDraw = () => {
+    onAction({
+      actionId: `act_${Date.now()}`,
+      sequenceNumber: gameState.moveCount + 1,
+      playerId: currentUserId,
+      actionType: 'ACCEPT_DRAW',
+      payload: {},
+      timestamp: new Date().toISOString(),
+    });
+  };
+
+  const handleDeclineDraw = () => {
+    onAction({
+      actionId: `act_${Date.now()}`,
+      sequenceNumber: gameState.moveCount + 1,
+      playerId: currentUserId,
+      actionType: 'DECLINE_DRAW',
+      payload: {},
+      timestamp: new Date().toISOString(),
+    });
+  };
+
   return (
     <div className="flex flex-col items-center gap-6 max-w-xl mx-auto p-4 sm:p-6 bg-white rounded-3xl border border-cozy-rose/25 shadow-cozy">
       {/* Header */}
@@ -98,12 +133,46 @@ export default function ChessGame({ gameState, currentUserId, onAction, disabled
             {isMyTurn ? `Your Turn (${isWhite ? 'White' : 'Black'})` : 'Partner\'s Turn'}
           </span>
         </div>
-        {gameState.isCheck && (
-          <span className="flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 animate-bounce">
-            <AlertCircle className="w-3.5 h-3.5" /> Check!
+        <div className="flex items-center gap-2">
+          {gameState.isCheck && (
+            <span className="flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 animate-bounce">
+              <AlertCircle className="w-3.5 h-3.5" /> Check!
+            </span>
+          )}
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-cozy-cream text-cozy-dark">
+            No Timer • Move {Math.floor(gameState.moveCount / 2) + 1}
           </span>
-        )}
+        </div>
       </div>
+
+      {/* Draw Offer Notification Banner */}
+      {isDrawOfferedToMe && (
+        <div className="w-full p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs">
+          <span className="font-semibold text-amber-900">Partner has offered a mutual draw.</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleAcceptDraw}
+              className="px-3 py-1 rounded-xl bg-amber-600 text-white font-bold hover:bg-amber-700"
+            >
+              Accept Draw
+            </button>
+            <button
+              type="button"
+              onClick={handleDeclineDraw}
+              className="px-3 py-1 rounded-xl bg-gray-200 text-cozy-dark font-semibold hover:bg-gray-300"
+            >
+              Decline
+            </button>
+          </div>
+        </div>
+      )}
+
+      {didIOfferDraw && (
+        <div className="w-full p-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs text-center text-cozy-dark-muted font-medium">
+          Draw offer sent. Waiting for partner response...
+        </div>
+      )}
 
       {/* 8x8 Board */}
       <div className="w-full max-w-sm aspect-square grid grid-cols-8 rounded-2xl overflow-hidden border-2 border-cozy-dark/20 shadow-md">
@@ -118,6 +187,7 @@ export default function ChessGame({ gameState, currentUserId, onAction, disabled
             return (
               <button
                 key={squareName}
+                data-square={squareName}
                 type="button"
                 onClick={() => handleSquareClick(squareName, cell)}
                 className={`flex items-center justify-center text-3xl select-none transition-colors ${
@@ -139,12 +209,21 @@ export default function ChessGame({ gameState, currentUserId, onAction, disabled
         )}
       </div>
 
-      {/* Footer */}
-      <div className="w-full flex items-center justify-between pt-2">
-        <span className="text-xs text-cozy-dark-muted font-medium">Click your piece, then destination square</span>
+      {/* Footer Controls */}
+      <div className="w-full flex items-center justify-between pt-2 border-t border-gray-100">
+        <button
+          type="button"
+          onClick={handleOfferDraw}
+          disabled={!isMyTurn || didIOfferDraw || disabled}
+          className="text-xs text-cozy-dark-muted hover:text-cozy-dark font-semibold flex items-center gap-1 disabled:opacity-40"
+        >
+          <Handshake className="w-3.5 h-3.5" /> Offer Draw
+        </button>
+
         <button
           type="button"
           onClick={handleResign}
+          disabled={disabled}
           className="text-xs text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-1"
         >
           <Flag className="w-3.5 h-3.5" /> Resign

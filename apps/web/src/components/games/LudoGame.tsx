@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { GameAction } from '@together/shared';
-import { Dices, Trophy, Shield } from 'lucide-react';
+import { Dices, Shield, Info } from 'lucide-react';
 
 interface LudoGameProps {
   gameState: any;
@@ -18,6 +18,9 @@ export default function LudoGame({ gameState, currentUserId, onAction, disabled 
   const isPlayer1 = currentUserId === gameState.player1.id;
   const myData = isPlayer1 ? gameState.player1 : gameState.player2;
   const oppData = isPlayer1 ? gameState.player2 : gameState.player1;
+
+  const myColorName = myData.color === 'red' ? 'Red' : 'Yellow';
+  const oppColorName = oppData.color === 'red' ? 'Red' : 'Yellow';
 
   const handleRollDice = () => {
     if (!isMyTurn || gameState.hasRolled || disabled) return;
@@ -50,7 +53,7 @@ export default function LudoGame({ gameState, currentUserId, onAction, disabled 
         <div className="flex items-center gap-2">
           <span className={`w-3 h-3 rounded-full ${isMyTurn ? 'bg-emerald-500 animate-ping' : 'bg-gray-300'}`} />
           <span className="text-sm font-bold text-cozy-dark">
-            {isMyTurn ? 'Your Turn to Play!' : 'Waiting for Partner...'}
+            {isMyTurn ? `Your Turn to Play (${myColorName})!` : `Waiting for Partner (${oppColorName})...`}
           </span>
         </div>
         <div className="text-xs font-semibold px-3 py-1 rounded-full bg-cozy-cream text-cozy-dark">
@@ -58,20 +61,34 @@ export default function LudoGame({ gameState, currentUserId, onAction, disabled 
         </div>
       </div>
 
+      {/* Action / Turn Narrative */}
+      {gameState.lastActionMessage && (
+        <div className="w-full p-2.5 rounded-2xl bg-cozy-cream/60 border border-cozy-cream-dark text-xs text-center font-medium text-cozy-dark flex items-center justify-center gap-1.5">
+          <Info className="w-3.5 h-3.5 text-cozy-rose" />
+          <span>{gameState.lastActionMessage}</span>
+        </div>
+      )}
+
       {/* 1v1 Board Visualization */}
       <div className="w-full aspect-square max-w-md bg-cozy-cream/60 rounded-3xl p-4 border-2 border-cozy-rose/30 flex flex-col justify-between relative shadow-inner">
-        {/* Opponent Yard (Green) */}
-        <div className="flex items-center justify-between bg-emerald-50/80 p-3 rounded-2xl border border-emerald-200">
+        {/* Opponent Yard */}
+        <div className={`flex items-center justify-between p-3 rounded-2xl border ${
+          oppData.color === 'yellow' ? 'bg-amber-50/80 border-amber-200' : 'bg-rose-50/80 border-rose-200'
+        }`}>
           <div className="flex items-center gap-2">
-            <span className="w-3.5 h-3.5 rounded-full bg-emerald-500" />
-            <span className="text-xs font-bold text-emerald-900">Partner (Green)</span>
+            <span className={`w-3.5 h-3.5 rounded-full ${oppData.color === 'yellow' ? 'bg-amber-400' : 'bg-rose-500'}`} />
+            <span className="text-xs font-bold text-cozy-dark">Partner ({oppColorName})</span>
           </div>
           <div className="flex gap-2">
             {oppData.tokens.map((pos: number, idx: number) => (
               <div
                 key={idx}
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shadow-xs ${
-                  pos === -1 ? 'bg-emerald-300' : pos === 57 ? 'bg-amber-400' : 'bg-emerald-600'
+                  pos === -1
+                    ? oppData.color === 'yellow' ? 'bg-amber-200 text-amber-900' : 'bg-rose-200 text-rose-900'
+                    : pos === 57
+                    ? 'bg-emerald-500'
+                    : oppData.color === 'yellow' ? 'bg-amber-500' : 'bg-rose-500'
                 }`}
               >
                 {pos === -1 ? 'Yard' : pos === 57 ? '★' : pos}
@@ -81,10 +98,10 @@ export default function LudoGame({ gameState, currentUserId, onAction, disabled 
         </div>
 
         {/* Center Track & Home Indicator */}
-        <div className="my-auto py-6 text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white border border-cozy-rose/30 shadow-xs">
-            <Shield className="w-4 h-4 text-cozy-rose" />
-            <span className="text-xs font-semibold text-cozy-dark">Safe Stars at 0, 8, 13, 21, 26, 34, 39, 47</span>
+        <div className="my-auto py-4 text-center space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-white border border-cozy-rose/30 shadow-xs">
+            <Shield className="w-3.5 h-3.5 text-cozy-rose" />
+            <span className="text-[11px] font-semibold text-cozy-dark">Safe Stars: 0, 8, 13, 21, 26, 34, 39, 47 • 2 tokens create blockade</span>
           </div>
 
           {/* Dice Display */}
@@ -95,11 +112,13 @@ export default function LudoGame({ gameState, currentUserId, onAction, disabled 
           </div>
         </div>
 
-        {/* My Yard (Red) */}
-        <div className="flex items-center justify-between bg-rose-50/80 p-3 rounded-2xl border border-rose-200">
+        {/* My Yard */}
+        <div className={`flex items-center justify-between p-3 rounded-2xl border ${
+          myData.color === 'yellow' ? 'bg-amber-50/80 border-amber-200' : 'bg-rose-50/80 border-rose-200'
+        }`}>
           <div className="flex items-center gap-2">
-            <span className="w-3.5 h-3.5 rounded-full bg-rose-500" />
-            <span className="text-xs font-bold text-rose-900">You (Red)</span>
+            <span className={`w-3.5 h-3.5 rounded-full ${myData.color === 'yellow' ? 'bg-amber-400' : 'bg-rose-500'}`} />
+            <span className="text-xs font-bold text-cozy-dark">You ({myColorName})</span>
           </div>
           <div className="flex gap-2">
             {myData.tokens.map((pos: number, idx: number) => {
@@ -111,11 +130,19 @@ export default function LudoGame({ gameState, currentUserId, onAction, disabled 
                   onClick={() => handleMoveToken(idx)}
                   disabled={!canMove}
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white transition-all shadow-xs ${
-                    canMove ? 'bg-rose-500 hover:scale-115 ring-2 ring-rose-400 ring-offset-1 animate-bounce' : pos === -1 ? 'bg-rose-300' : pos === 57 ? 'bg-amber-400' : 'bg-rose-600'
+                    canMove
+                      ? myData.color === 'yellow'
+                        ? 'bg-amber-500 hover:scale-115 ring-2 ring-amber-400 ring-offset-1 animate-bounce'
+                        : 'bg-rose-500 hover:scale-115 ring-2 ring-rose-400 ring-offset-1 animate-bounce'
+                      : pos === -1
+                      ? myData.color === 'yellow' ? 'bg-amber-200 text-amber-900' : 'bg-rose-200 text-rose-900'
+                      : pos === 57
+                      ? 'bg-emerald-500'
+                      : myData.color === 'yellow' ? 'bg-amber-400' : 'bg-rose-500'
                   }`}
                   title={`Token ${idx + 1}: Position ${pos}`}
                 >
-                  {pos === -1 ? 'Y' : pos === 57 ? '★' : pos}
+                  {pos === -1 ? 'Yard' : pos === 57 ? '★' : pos}
                 </button>
               );
             })}

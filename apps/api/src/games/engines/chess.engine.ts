@@ -10,6 +10,8 @@ export interface ChessState extends BaseGameState {
   isCheck: boolean;
   isCheckmate: boolean;
   isDraw: boolean;
+  drawReason?: string;
+  drawOfferedBy?: string | null;
   turn: 'w' | 'b';
   history: string[];
 }
@@ -34,6 +36,7 @@ export class ChessEngine implements IGameEngine<ChessState> {
       isCheck: false,
       isCheckmate: false,
       isDraw: false,
+      drawOfferedBy: null,
       turn: 'w',
       history: [],
     };
@@ -43,11 +46,11 @@ export class ChessEngine implements IGameEngine<ChessState> {
     if (state.status !== 'in_progress') {
       return { valid: false, reason: 'Game is not in progress' };
     }
-    if (action.playerId !== state.currentTurnPlayerId) {
-      return { valid: false, reason: 'Not your turn' };
-    }
 
     if (action.actionType === 'MOVE') {
+      if (action.playerId !== state.currentTurnPlayerId) {
+        return { valid: false, reason: 'Not your turn' };
+      }
       const { from, to, promotion } = action.payload as { from: string; to: string; promotion?: string };
       if (!from || !to) {
         return { valid: false, reason: 'Source and target squares are required' };
@@ -63,6 +66,27 @@ export class ChessEngine implements IGameEngine<ChessState> {
     }
 
     if (action.actionType === 'RESIGN') {
+      return { valid: true };
+    }
+
+    if (action.actionType === 'OFFER_DRAW') {
+      if (state.drawOfferedBy === action.playerId) {
+        return { valid: false, reason: 'You have already offered a draw' };
+      }
+      return { valid: true };
+    }
+
+    if (action.actionType === 'ACCEPT_DRAW') {
+      if (!state.drawOfferedBy || state.drawOfferedBy === action.playerId) {
+        return { valid: false, reason: 'No pending draw offer to accept' };
+      }
+      return { valid: true };
+    }
+
+    if (action.actionType === 'DECLINE_DRAW') {
+      if (!state.drawOfferedBy || state.drawOfferedBy === action.playerId) {
+        return { valid: false, reason: 'No pending draw offer to decline' };
+      }
       return { valid: true };
     }
 
@@ -85,6 +109,45 @@ export class ChessEngine implements IGameEngine<ChessState> {
       };
     }
 
+    if (action.actionType === 'OFFER_DRAW') {
+      return {
+        success: true,
+        newState: {
+          ...state,
+          drawOfferedBy: action.playerId,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    }
+
+    if (action.actionType === 'DECLINE_DRAW') {
+      return {
+        success: true,
+        newState: {
+          ...state,
+          drawOfferedBy: null,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    }
+
+    if (action.actionType === 'ACCEPT_DRAW') {
+      return {
+        success: true,
+        newState: {
+          ...state,
+          status: 'completed',
+          isDraw: true,
+          drawReason: 'Draw agreed by mutual consent',
+          winnerPlayerId: null,
+          currentTurnPlayerId: undefined,
+          updatedAt: new Date().toISOString(),
+        },
+        isGameOver: true,
+        winnerId: null,
+      };
+    }
+
     const { from, to, promotion } = action.payload as { from: string; to: string; promotion?: string };
     const chess = new Chess(state.fen);
     const move = chess.move({ from, to, promotion: promotion || 'q' });
@@ -92,6 +155,14 @@ export class ChessEngine implements IGameEngine<ChessState> {
     const isCheckmate = chess.isCheckmate();
     const isDraw = chess.isDraw();
     const isGameOver = chess.isGameOver();
+
+    let drawReason: string | undefined = undefined;
+    if (isDraw) {
+      if (chess.isStalemate()) drawReason = 'Stalemate';
+      else if (chess.isThreefoldRepetition()) drawReason = 'Threefold repetition';
+      else if (chess.isInsufficientMaterial()) drawReason = 'Insufficient material';
+      else drawReason = 'Fifty-move rule';
+    }
 
     let winnerId: string | null = null;
     if (isCheckmate) {
@@ -107,6 +178,8 @@ export class ChessEngine implements IGameEngine<ChessState> {
       isCheck: chess.inCheck(),
       isCheckmate,
       isDraw,
+      drawReason,
+      drawOfferedBy: null,
       status: isGameOver ? 'completed' : 'in_progress',
       winnerPlayerId: winnerId,
       currentTurnPlayerId: isGameOver ? undefined : nextPlayerId,
