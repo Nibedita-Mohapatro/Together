@@ -5,7 +5,9 @@ let socket: Socket | null = null;
 export const getSocket = (): Socket => {
   if (!socket) {
     const host = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
-    const socketUrl = `http://${host}:4000`;
+    const socketUrl = process.env.NEXT_PUBLIC_API_URL === '/api/v1'
+      ? undefined
+      : process.env.NEXT_PUBLIC_SOCKET_URL || `http://${host}:4000`;
     const token = typeof window !== 'undefined' ? localStorage.getItem('together_token') : null;
 
     socket = io(socketUrl, {
